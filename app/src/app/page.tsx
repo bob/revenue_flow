@@ -1,6 +1,6 @@
-import Image from "next/image";
 import { DemoNotice } from "@/components/demo-notice";
 import { formatUsd } from "@/lib/money";
+import { DemoControls } from "@/components/demo-controls";
 
 export default function Home() {
   return (
@@ -25,6 +25,8 @@ export default function Home() {
           <p className="mt-2 text-2xl font-semibold">{formatUsd(28000)}</p>
         </article>
       </div>
+
+      <DemoControls />
     </section>
   );
 }
