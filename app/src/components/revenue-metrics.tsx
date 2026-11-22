@@ -3,6 +3,7 @@ import Link from "next/link";
 import { dashboardContext, displayAmount, type TimelineRow } from "@/lib/dashboard";
 import { Timeline } from "@/components/timeline";
 import { LiveRefresh } from "@/components/live-refresh";
+import { ClearOperationsButton } from "@/components/clear-operations-button";
 import { MonthlyChart } from "@/components/monthly-chart";
 
 export async function RevenueMetrics() {
@@ -11,10 +12,11 @@ export async function RevenueMetrics() {
   if (context.state === "error") return <p role="alert">Could not load the workspace.</p>;
   if (context.state === "forbidden") return <p>Access to the Stripe workspace is required.</p>;
   const { db, workspaceId, realtime } = context;
-  const [summary, monthly, recent] = await Promise.all([
+  const [summary, monthly, recent, workspace] = await Promise.all([
     db.rpc("get_dashboard_totals", { p_workspace_id: workspaceId }),
     db.rpc("get_monthly_totals", { p_workspace_id: workspaceId }),
     db.rpc("get_transaction_timeline", { p_workspace_id: workspaceId }).limit(5),
+    context.canClear ? db.from("workspaces").select("generation").eq("id", workspaceId).single() : null,
   ]);
   if (summary.error || monthly.error || recent.error || !summary.data?.[0]) return <p role="alert">Could not load totals.</p>;
   const totals = summary.data[0];
@@ -35,5 +37,7 @@ export async function RevenueMetrics() {
     <Timeline rows={(recent.data ?? []) as TimelineRow[]} />
     <Link className="mt-3 inline-block text-blue-700 underline" href="/transactions">View all transactions</Link>
     <MonthlyChart months={monthly.data ?? []} />
+    {workspace?.data && <ClearOperationsButton generation={workspace.data.generation} />}
+    {workspace?.error && <p role="alert">Could not load the demo reset control.</p>}
   </>;
 }

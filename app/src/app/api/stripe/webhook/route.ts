@@ -61,6 +61,7 @@ export async function POST(request: Request) {
   try {
     const { data, error } = await createAdminClient().rpc("enqueue_stripe_event", { p_event: normalized });
     if (error || !data?.[0] || data[0].disposition === "conflict") return NextResponse.json({ error: "intake_failed" }, { status: 503 });
+    if (data[0].disposition === "cleared") return NextResponse.json({ ignored: true });
     if (data[0].disposition === "queued" && process.env.RF_WAKE_URL && process.env.RF_WAKE_TOKEN) {
       try {
         await fetch(process.env.RF_WAKE_URL, { method: "POST", headers: { "Content-Type": "application/json", "X-RevenueFlow-Token": process.env.RF_WAKE_TOKEN }, body: JSON.stringify({ reason: "wake" }), signal: AbortSignal.timeout(2000) });

@@ -16,17 +16,17 @@ export async function dashboardContext() {
   // explicit IPv4 loopback bind as well as a local Host and local database.
   const loopbackListener = /^http:\/\/127\.0\.0\.1:[0-9]+$/.test(process.env.__NEXT_PRIVATE_ORIGIN ?? "");
   if (process.env.NODE_ENV === "development" && loopbackListener && loopbackHost.test(host) && loopbackHost.test(databaseUrl.host)) {
-    return { state: "ready" as const, db: createAdminClient(), workspaceId, realtime: false };
+    return { state: "ready" as const, db: createAdminClient(), workspaceId, realtime: false, canClear: true };
   }
 
   const db = await createClient();
   const { data: auth } = await db.auth.getUser();
   if (!auth.user) return { state: "forbidden" as const };
-  const { data: workspace, error } = await db.from("workspaces")
-    .select("id").eq("id", workspaceId).maybeSingle();
+  const { data: membership, error } = await db.from("workspace_members")
+    .select("role").eq("workspace_id", workspaceId).eq("user_id", auth.user.id).maybeSingle();
   if (error) return { state: "error" as const };
-  if (!workspace) return { state: "forbidden" as const };
-  return { state: "ready" as const, db, workspaceId, realtime: true };
+  if (!membership) return { state: "forbidden" as const };
+  return { state: "ready" as const, db, workspaceId, realtime: true, canClear: membership.role === "owner" };
 }
 
 export function displayAmount(cents: string) {

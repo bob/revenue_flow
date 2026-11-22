@@ -16,6 +16,8 @@ Create a successful USD payment in the Stripe sandbox and open its PaymentIntent
 
 Issue a partial or full refund in Stripe. A succeeded refund creates a separate transaction with its refund ID and original PaymentIntent ID. Gross stays the same and net falls by the refunded amount. A refund received before its payment remains pending until the payment is processed. Redelivering an event records a duplicate delivery. Multiple successful notifications for the same refund still produce one refund in the ledger.
 
+To start a fresh demonstration, choose **Clear demo operations** at the bottom of Overview and confirm. This clears the RevenueFlow ledger, queue, deliveries and attempts for the Stripe workspace. The next sandbox payment starts the new ledger. Stripe keeps its own records, and later deliveries for cleared PaymentIntents are ignored. The control is available in the private local console and to the signed-in workspace owner.
+
 To trace a missing update, inspect the event delivery in Stripe Workbench, then Activity and the **RevenueFlow | Process events** executions in n8n. The local console refreshes visible pages every three seconds. A later check by Recovery can take up to the next scheduled run for a single pending event.
 
 The integration accepts successful USD payments and successful refunds in the sandbox. A later failure or reversal of a previously successful refund requires reconciliation.
