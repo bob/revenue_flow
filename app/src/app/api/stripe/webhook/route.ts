@@ -2,6 +2,28 @@ import Stripe from "stripe";
 import { NextResponse } from "next/server";
 import { demoDatabase, localDemoEnabled, stripeDemoClient } from "@/lib/stripe-demo";
 
+const MAX_WEBHOOK_BYTES = 1024 * 1024;
+
+async function readWebhookBody(request: Request): Promise<Buffer | null> {
+  const length = request.headers.get("content-length");
+  if (length && Number(length) > MAX_WEBHOOK_BYTES) return null;
+  if (!request.body) return Buffer.alloc(0);
+  const reader = request.body.getReader();
+  const chunks: Buffer[] = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_WEBHOOK_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(Buffer.from(value));
+  }
+  return Buffer.concat(chunks);
+}
+
 export async function POST(request: Request) {
   if (!localDemoEnabled()) return NextResponse.json({ error: "demo_disabled" }, { status: 404 });
   const signingSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -10,8 +32,10 @@ export async function POST(request: Request) {
   if (!signingSecret) return NextResponse.json({ error: "test_mode_not_configured" }, { status: 503 });
   let stripe: Stripe;
   try { stripe = stripeDemoClient(); } catch { return NextResponse.json({ error: "test_mode_not_configured" }, { status: 503 }); }
+  const raw = await readWebhookBody(request);
+  if (!raw) return NextResponse.json({ error: "request_too_large" }, { status: 413 });
   let event: Stripe.Event;
-  try { event = stripe.webhooks.constructEvent(await request.text(), signature, signingSecret); }
+  try { event = stripe.webhooks.constructEvent(raw, signature, signingSecret); }
   catch { return NextResponse.json({ error: "invalid_signature" }, { status: 400 }); }
   if (event.livemode) return NextResponse.json({ error: "live_mode_disabled" }, { status: 400 });
 

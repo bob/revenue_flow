@@ -2,6 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function proxy(request: NextRequest) {
+  // Stripe authenticates this endpoint by its signature, not a browser session.
+  if (request.nextUrl.pathname === "/api/stripe/webhook") return NextResponse.next();
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
