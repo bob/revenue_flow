@@ -34,6 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link className="text-blue-700 underline focus-visible:outline-2" href="/customers">Customers</Link>
               <Link className="text-blue-700 underline focus-visible:outline-2" href="/transactions">Transactions</Link>
               <Link className="text-blue-700 underline focus-visible:outline-2" href="/activity">Activity</Link>
+              {process.env.NODE_ENV === "development" && process.env.STRIPE_DEMO_ENABLED === "true" && <Link className="text-blue-700 underline focus-visible:outline-2" href="/stripe-demo">Stripe test demo</Link>}
             </nav>
           </div>
         </header>
