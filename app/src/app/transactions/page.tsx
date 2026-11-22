@@ -24,8 +24,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const page = Number(pageText);
   const filters: { type: string; status: string; start: string; end: string } = { type, status, start, end };
   const context = await dashboardContext();
-  if (context.state === "signed-out") return <p>Sign in to view transactions.</p>;
-  if (context.state === "no-workspace") return <p>Start your demo first.</p>;
+  if (context.state === "forbidden") return <p>Access to the Stripe workspace is required.</p>;
   if (context.state === "error") return <p role="alert">Could not load workspace.</p>;
   const { db, workspaceId } = context;
   const { data, error } = await db.rpc("get_transaction_timeline", {
@@ -43,7 +42,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   return <section>
     <h1 className="text-2xl font-semibold">Transactions</h1>
     <p className="mt-2">Payments and refunds, ordered by their own occurrence date. Dates use Lisbon time.</p>
-    <LiveRefresh workspaceId={workspaceId} />
+    <LiveRefresh workspaceId={workspaceId} realtime={context.realtime} />
     <form className="mt-4 flex flex-wrap items-end gap-3" action="/transactions">
       <label>Type <select className="block rounded border p-2" name="type" defaultValue={type}><option value="all">All</option><option value="payment">Payments</option><option value="refund">Refunds</option></select></label>
       <label>Payment status <select className="block rounded border p-2" name="status" defaultValue={status}><option value="all">All</option><option value="succeeded">Succeeded</option><option value="failed">Failed</option></select></label>

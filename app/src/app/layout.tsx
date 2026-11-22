@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "RevenueFlow",
-  description: "Fictional revenue dashboard demo",
+  description: "Stripe payment and refund dashboard",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -28,13 +28,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <header className="border-b border-slate-200 bg-white">
           <div className="mx-auto max-w-5xl px-4 py-5">
             <p className="text-xl font-bold text-slate-900">RevenueFlow</p>
-            <p className="mt-1 text-sm text-slate-600">Fictional data / Demo USD</p>
+            <p className="mt-1 text-sm text-slate-600">Stripe sandbox · USD</p>
             <nav aria-label="Main navigation" className="mt-4 flex flex-wrap gap-4">
               <Link className="text-blue-700 underline focus-visible:outline-2" href="/">Overview</Link>
               <Link className="text-blue-700 underline focus-visible:outline-2" href="/customers">Customers</Link>
               <Link className="text-blue-700 underline focus-visible:outline-2" href="/transactions">Transactions</Link>
               <Link className="text-blue-700 underline focus-visible:outline-2" href="/activity">Activity</Link>
-              {process.env.NODE_ENV === "development" && process.env.STRIPE_DEMO_ENABLED === "true" && <Link className="text-blue-700 underline focus-visible:outline-2" href="/stripe-demo">Stripe test demo</Link>}
             </nav>
           </div>
         </header>

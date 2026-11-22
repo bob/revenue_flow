@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import { NextResponse } from "next/server";
-import { demoDatabase, localDemoEnabled, stripeDemoClient } from "@/lib/stripe-demo";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const MAX_WEBHOOK_BYTES = 1024 * 1024;
 
@@ -25,17 +25,14 @@ async function readWebhookBody(request: Request): Promise<Buffer | null> {
 }
 
 export async function POST(request: Request) {
-  if (!localDemoEnabled()) return NextResponse.json({ error: "demo_disabled" }, { status: 404 });
   const signingSecret = process.env.STRIPE_WEBHOOK_SECRET;
   const signature = request.headers.get("stripe-signature");
   if (!signature) return NextResponse.json({ error: "missing_signature" }, { status: 400 });
   if (!signingSecret) return NextResponse.json({ error: "test_mode_not_configured" }, { status: 503 });
-  let stripe: Stripe;
-  try { stripe = stripeDemoClient(); } catch { return NextResponse.json({ error: "test_mode_not_configured" }, { status: 503 }); }
   const raw = await readWebhookBody(request);
   if (!raw) return NextResponse.json({ error: "request_too_large" }, { status: 413 });
   let event: Stripe.Event;
-  try { event = stripe.webhooks.constructEvent(raw, signature, signingSecret); }
+  try { event = Stripe.webhooks.constructEvent(raw, signature, signingSecret); }
   catch { return NextResponse.json({ error: "invalid_signature" }, { status: 400 }); }
   if (event.livemode) return NextResponse.json({ error: "live_mode_disabled" }, { status: 400 });
 
@@ -62,7 +59,7 @@ export async function POST(request: Request) {
     data: { external_payment_id: paymentId, ...(refundId ? { external_refund_id: refundId } : {}), amount_minor: amount, currency: "USD" },
   };
   try {
-    const { data, error } = await demoDatabase().rpc("enqueue_stripe_demo_event", { p_event: normalized });
+    const { data, error } = await createAdminClient().rpc("enqueue_stripe_event", { p_event: normalized });
     if (error || !data?.[0] || data[0].disposition === "conflict") return NextResponse.json({ error: "intake_failed" }, { status: 503 });
     if (data[0].disposition === "queued" && process.env.RF_WAKE_URL && process.env.RF_WAKE_TOKEN) {
       try {

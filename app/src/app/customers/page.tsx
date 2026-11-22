@@ -1,40 +1,16 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { dashboardContext } from "@/lib/dashboard";
 
 export default async function CustomersPage() {
   await connection();
-  const supabase = await createClient();
-  const { data: auth, error: authError } = await supabase.auth.getUser();
-
-  if (authError || !auth.user) {
-    return (
-      <section>
-        <h1 className="text-2xl font-semibold">Customers</h1>
-        <p className="mt-2">No active session. <Link className="text-blue-700 underline" href="/demo-sign-in">Sign in locally</Link>.</p>
-      </section>
-    );
-  }
-
-  const { data: membership, error: membershipError } = await supabase
-    .from("workspace_members")
-    .select("workspace_id")
-    .eq("user_id", auth.user.id)
-    .order("created_at")
-    .limit(1)
-    .maybeSingle();
-
-  if (membershipError) {
-    return <p role="alert">Could not load the workspace. Please try again.</p>;
-  }
-  if (!membership) {
-    return <p>No workspace yet. Complete the local SQL setup in section 4.3.</p>;
-  }
-
-  const { data: customers, error: customersError } = await supabase
+  const context = await dashboardContext();
+  if (context.state === "error") return <p role="alert">Could not load the workspace.</p>;
+  if (context.state === "forbidden") return <p>Access to the Stripe workspace is required.</p>;
+  const { data: customers, error: customersError } = await context.db
     .from("customers")
     .select("id, name, email")
-    .eq("workspace_id", membership.workspace_id)
+    .eq("workspace_id", context.workspaceId)
     .order("name");
 
   if (customersError) {
@@ -44,7 +20,7 @@ export default async function CustomersPage() {
   return (
     <section>
       <h1 className="text-2xl font-semibold">Customers</h1>
-      <p className="mt-2 text-slate-600">Fictional customers in your demo workspace.</p>
+      <p className="mt-2 text-slate-600">Customer history for the Stripe sandbox.</p>
       {customers.length === 0 ? (
         <p className="mt-4">No customers in this workspace yet.</p>
       ) : (

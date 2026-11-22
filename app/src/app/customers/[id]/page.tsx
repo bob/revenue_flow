@@ -12,8 +12,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
   if (typeof pageText !== "string" || !/^[1-9]\d*$/.test(pageText) || Number(pageText) > 400) return <p role="alert">Invalid page number.</p>;
   const page = Number(pageText);
   const context = await dashboardContext();
-  if (context.state === "signed-out") return <p>Sign in to view customers.</p>;
-  if (context.state === "no-workspace") return <p>Start your demo first.</p>;
+  if (context.state === "forbidden") return <p>Access to the Stripe workspace is required.</p>;
   if (context.state === "error") return <p role="alert">Could not load the workspace.</p>;
   const { db, workspaceId } = context;
   const { data: customer, error } = await db.from("customers").select("id,name,email")
@@ -29,7 +28,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
     <Link href="/customers" className="text-blue-700 underline">← Customers</Link>
     <h1 className="mt-4 text-2xl font-semibold">{customer.name}</h1>
     {customer.email && <p>{customer.email}</p>}
-    <LiveRefresh workspaceId={workspaceId} />
+    <LiveRefresh workspaceId={workspaceId} realtime={context.realtime} />
     <h2 className="mt-6 text-xl font-semibold">Payment and refund history</h2>
     <Timeline rows={rows.slice(0,25)} />
     <nav aria-label="Customer history pages" className="mt-4 flex gap-4">
