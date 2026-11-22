@@ -22,10 +22,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { data: member, error: memberError } = await supabase.from("workspace_members").select("workspace_id")
     .eq("workspace_id",event.workspace_id).eq("user_id",auth.user.id).maybeSingle();
   if (memberError || !member) return NextResponse.json({ error: "not_found" }, { status: 404 });
-  // Lesson 06 must make generation checks atomic with enqueue before enabling reset.
-  const { data: workspace, error: workspaceError } = await admin.from("workspaces").select("generation").eq("id",event.workspace_id).single();
-  if (workspaceError || !workspace || workspace.generation !== event.generation) return NextResponse.json({ error: "stale_event" }, { status: 409 });
-  const { data, error: enqueueError } = await admin.rpc("enqueue_event", { p_workspace_id: event.workspace_id, p_event: event.payload });
+  const { data, error: enqueueError } = await admin.rpc("enqueue_event", {
+    p_workspace_id: event.workspace_id, p_event: event.payload, p_expected_generation: event.generation,
+  });
+  if (enqueueError?.message.includes("stale_generation")) return NextResponse.json({ error: "stale_event" }, { status: 409 });
   if (enqueueError || !data?.[0]) return NextResponse.json({ error: "replay_unavailable" }, { status: 503 });
   return NextResponse.json({ event_id: id, disposition: data[0].disposition, original_status: event.status },
     { status: data[0].disposition === "conflict" ? 409 : 200 });

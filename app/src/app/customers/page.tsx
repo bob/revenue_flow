@@ -51,7 +51,7 @@ export default async function CustomersPage() {
         <ul className="mt-4 space-y-3">
           {customers.map((customer) => (
             <li key={customer.id} className="rounded border border-slate-200 bg-white p-4">
-              <p className="font-semibold">{customer.name}</p>
+              <Link className="font-semibold text-blue-700 underline" href={`/customers/${customer.id}`}>{customer.name}</Link>
               {customer.email && <p className="text-slate-600">{customer.email}</p>}
             </li>
           ))}
