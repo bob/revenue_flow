@@ -20,13 +20,3 @@ export function demoDatabase() {
   if (!url || !key) throw new Error("database_not_configured");
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
-
-export function validDemoRequest(request: Request) {
-  const origin = process.env.APP_ORIGIN;
-  if (!localDemoEnabled() || !origin || request.headers.get("origin") !== origin) return false;
-  try {
-    const allowed = new URL(origin);
-    return ["localhost", "127.0.0.1", "[::1]"].includes(allowed.hostname) &&
-      request.headers.get("host") === allowed.host;
-  } catch { return false; }
-}

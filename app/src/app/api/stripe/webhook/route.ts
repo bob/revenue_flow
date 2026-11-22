@@ -22,7 +22,6 @@ export async function POST(request: Request) {
   let kind: "payment.succeeded" | "refund.succeeded";
   if (event.type === "payment_intent.succeeded") {
     const payment = event.data.object;
-    if (payment.metadata.revenueflow_demo !== "1") return NextResponse.json({ ignored: true });
     if (payment.currency !== "usd" || payment.status !== "succeeded") return NextResponse.json({ ignored: true });
     paymentId = payment.id; amount = payment.amount_received; created = payment.created; kind = "payment.succeeded";
   } else if (event.type === "refund.created" || event.type === "refund.updated") {
@@ -30,10 +29,6 @@ export async function POST(request: Request) {
     if (refund.status !== "succeeded" || refund.currency !== "usd") return NextResponse.json({ ignored: true });
     paymentId = typeof refund.payment_intent === "string" ? refund.payment_intent : refund.payment_intent?.id ?? "";
     if (!paymentId) return NextResponse.json({ error: "missing_payment_intent" }, { status: 503 });
-    try {
-      const payment = await stripe.paymentIntents.retrieve(paymentId);
-      if (payment.livemode || payment.metadata.revenueflow_demo !== "1") return NextResponse.json({ ignored: true });
-    } catch { return NextResponse.json({ error: "stripe_unavailable" }, { status: 503 }); }
     refundId = refund.id; amount = refund.amount; created = refund.created; kind = "refund.succeeded";
   } else return NextResponse.json({ ignored: true });
 

@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { StripeDemoControls } from "@/components/stripe-demo-controls";
+import { StripeDemoRefresh } from "@/components/stripe-demo-refresh";
 import { demoDatabase, localDemoEnabled, STRIPE_DEMO_WORKSPACE } from "@/lib/stripe-demo";
 
 type Payment = { id: string; external_payment_id: string; amount_minor: number };
@@ -30,9 +30,13 @@ async function StripeDemoContent() {
   const money = (n: number) => `$${(n / 100).toFixed(2)}`;
   return <section>
     <h1 className="text-2xl font-semibold">Stripe → n8n demo</h1>
-    <p className="mt-2">Stripe sandbox only. No real money moves. Each button calls Stripe; the dashboard updates after the signed event is processed by n8n.</p>
+    <p className="mt-2">Create test payments and refunds in Stripe Dashboard. Signed USD sandbox events are processed by n8n and shown here. No real money moves.</p>
     <p className="mt-3 font-medium">Gross {money(gross)} · Refunds {money(returned)} · Net {money(gross - returned)}</p>
-    <StripeDemoControls payments={payments.map(p => ({ id: p.external_payment_id, amount: Number(p.amount_minor), refunded: refunds.filter(r => r.payment_id === p.id).reduce((sum, r) => sum + Number(r.amount_minor), 0) }))} />
+    <StripeDemoRefresh />
+    <h2 className="mt-6 text-xl font-semibold">Payments from Stripe sandbox</h2>
+    {!payments.length ? <p className="mt-2">No payments received yet.</p> : <ul className="mt-2 space-y-2">{payments.map(payment => <li key={payment.id} className="rounded border bg-white p-3">
+      <code className="break-all text-sm">{payment.external_payment_id}</code> · {money(Number(payment.amount_minor))} · refunded {money(refunds.filter(r => r.payment_id === payment.id).reduce((sum, r) => sum + Number(r.amount_minor), 0))}
+    </li>)}</ul>}
     <h2 className="mt-8 text-xl font-semibold">Stripe events processed by n8n</h2>
     {!events.length ? <p className="mt-2">No events yet.</p> : <ul className="mt-2 space-y-2">{events.map(event => <li key={event.id} className="rounded border bg-white p-3">{event.event_type} · <strong>{event.status}</strong> · attempts {event.attempt_count}</li>)}</ul>}
     <p className="mt-4 text-sm">The dashboard refreshes every few seconds. Open the RevenueFlow processing workflow in n8n to inspect its execution.</p>

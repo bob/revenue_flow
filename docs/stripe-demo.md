@@ -1,17 +1,20 @@
-# Stripe sandbox → n8n demo
+# Stripe Dashboard sandbox → n8n
 
-Local-only demo. Stripe test events are verified, queued in the existing Supabase inbox, and processed by the existing RevenueFlow n8n workflow. The page uses a separate test workspace; it does not modify a visitor's simulation. It is not a public or live payment integration.
+Payments and refunds are created in the Stripe Dashboard sandbox. The existing RevenueFlow application on port 3000 receives verified events, queues them in local Supabase, and the existing n8n worker processes them. The Stripe page in RevenueFlow displays results; it cannot create payments or refunds.
 
 ## Start
 
-1. Start the existing local Supabase stack and Upwork n8n. Confirm the RevenueFlow processing, wake-up and recovery workflows are active.
-2. Ensure `app/.env.local` contains your local Supabase settings, `RF_WAKE_URL`, `RF_WAKE_TOKEN`, and `STRIPE_SECRET_KEY` for your Stripe sandbox. Keep all values private. `stripe login list` should show the same sandbox as the key.
-3. From the repository root run `bash scripts/stripe-demo.sh` and leave the terminal open. The script starts the Stripe listener and a separate local-only Next.js server at `http://127.0.0.1:3100/stripe-demo`; it gets the listener secret without printing it. Stop both with Ctrl+C.
+1. Start local Supabase and the existing Upwork n8n. The RevenueFlow worker, wake-up and recovery workflows should be active.
+2. In the Stripe CLI, the active account must be the same sandbox used in Stripe Dashboard. Keep the test key in the ignored `app/.env.local`.
+3. Run `cd ~/Projects/revenue_flow && bash scripts/stripe-demo.sh` and leave the terminal open. The script starts the existing application on port 3000 if needed and forwards Stripe events to it. The Stripe CLI is used **only as a listener**, not to create payments or refunds. The script stores the current listener signing secret and the local demo flag in `.env.local`.
+4. Open `http://127.0.0.1:3000/stripe-demo`. Stop the listener with Ctrl+C. If the application was already running, the script leaves it running.
 
-## Show the demo
+## Demonstrate
 
-1. Open `http://127.0.0.1:3100/stripe-demo`. Click **Create $250 Stripe test payment**. The server uses Stripe's `pm_card_visa` test payment method; no card entry or real money is involved.
-2. Watch the payment appear with a `payment.succeeded` event marked `processed`. In n8n (`http://localhost:5680`), open **RevenueFlow | Process events → Executions** to show the processing run. Stripe Dashboard in the selected sandbox also shows the test payment.
-3. Click **Refund $50 in Stripe** for that payment. Once the succeeded refund webhook is processed, the event appears and the totals change by $250 gross, $50 refunds and $200 net relative to the starting totals. The same refund can also be issued from the Stripe sandbox Dashboard.
+1. In Stripe Dashboard, select the **same sandbox** as the listener. Under **Payments**, use **Create payment** if it is available for the sandbox. Choose USD and a test amount, and enter Stripe's [test card](https://docs.stripe.com/testing) `4242 4242 4242 4242`, a future expiry and any three-digit CVC. Use fictional details. Availability and labels depend on the account; Dashboard payment creation was not visually verified by this project.
+2. In RevenueFlow's Stripe page, wait for `payment.succeeded` to show **processed**. Open **RevenueFlow | Process events → Executions** in n8n at `http://localhost:5680` to show the workflow run.
+3. In Stripe Dashboard's sandbox **Payments**, open the test payment and select **Refund**. Enter a full or partial amount and confirm. After the refund succeeds, wait for `refund.succeeded` on the RevenueFlow page and inspect the updated totals.
 
-The page refreshes every three seconds. Stripe API success is not the same as n8n processing: wait for `processed`. If it does not appear, inspect the listener's response, Next.js output and n8n executions. The CLI, test API key and listener must use the same sandbox; if they differ, select the correct CLI sandbox with `stripe switch`. Only payments created by this demo and carrying its marker are ingested. Refunds that are not yet successful are not included. No live mode or production deployment is supported.
+The existing integration processes successful USD PaymentIntents and successful refunds for them arriving while the listener is running. It uses a separate local test workspace and saves no customer names or card details. Events in other currencies and other event types are ignored; refund status corrections after success are not reconciled. The page automatically refreshes. It is a local test demo, not a production payment integration.
+
+If the Stripe Dashboard cannot create a payment directly, check the account's available payment options; a sandbox Payment Link created in Stripe Dashboard is an alternative Stripe-hosted flow. A successful webhook response means accepted for processing; inspect n8n if an event does not reach `processed`.
