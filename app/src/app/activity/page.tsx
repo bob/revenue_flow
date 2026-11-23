@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { LiveRefresh } from "@/components/live-refresh";
 import { dashboardContext, displayAmount, lisbonTime } from "@/lib/dashboard";
 
-type Event = { event_id: string; event_type: string; external_event_id: string; external_payment_id: string; amount_minor: string; status: string; received_at: string; attempt_count: number };
+type Event = { event_id: string; event_type: string; external_event_id: string; external_payment_id: string; amount_minor: string; status: string; received_at: string; attempt_count: number; refund_status: string | null };
 type Attempt = { event_id: string; attempt_number: number; started_at: string; finished_at: string | null; outcome: string };
 type Delivery = { id: string; event_id: string; outcome: string; created_at: string };
 
@@ -30,7 +30,8 @@ export default async function ActivityPage() {
     <p className="mt-2">Recovery schedule: {time ? `${fresh ? "fresh" : "stale"} · last successful check ${lisbonTime(time)} Lisbon` : "no successful check recorded"}.</p>
     <h2 className="mt-6 text-xl font-semibold">Recent events</h2>
     {!recentEvents.length ? <p>No events yet.</p> : <ul className="mt-2 space-y-2">{recentEvents.map(event =>
-      <li key={event.event_id} className="rounded border bg-white p-3"><span className="font-medium">{event.event_type} · {displayAmount(event.amount_minor)}</span> · {event.status} · attempts: {event.attempt_count} · {lisbonTime(event.received_at)} Lisbon <span className="break-all text-sm text-slate-600">· {event.external_payment_id} · {event.external_event_id}</span></li>)}</ul>}
+      <li key={event.event_id} className="rounded border bg-white p-3"><span className="font-medium">{event.event_type} · {displayAmount(event.amount_minor)}</span>
+        {event.refund_status && <span> · refund {event.refund_status}</span>} · {event.status} · attempts: {event.attempt_count} · {lisbonTime(event.received_at)} Lisbon <span className="break-all text-sm text-slate-600">· {event.external_payment_id} · {event.external_event_id}</span></li>)}</ul>}
     <h2 className="mt-6 text-xl font-semibold">Delivery actions</h2>
     {!deliveries.data?.length ? <p>No delivery actions yet.</p> : <ul className="mt-2 space-y-2">{(deliveries.data as Delivery[]).map(item =>
       <li key={item.id} className="rounded border bg-white p-3">{item.outcome} · {lisbonTime(item.created_at)} Lisbon <span className="break-all text-sm text-slate-600">· event {eventRefs.get(item.event_id) ?? item.event_id}</span></li>)}</ul>}

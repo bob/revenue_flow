@@ -5,7 +5,7 @@ export function Timeline({ rows }: { rows: TimelineRow[] }) {
   return <ul className="mt-4 space-y-2">{rows.map((row) =>
     <li key={`${row.row_type}-${row.row_id}`} className="rounded border bg-white p-3">
       <span className="font-semibold">{row.row_type === "refund" ? "Refund" : "Payment"}</span>
-      {" · "}{row.row_type === "refund" ? "−" : ""}{displayAmount(row.amount_minor)}
+      {" · "}{row.row_type === "refund" && row.status === "succeeded" ? "−" : ""}{displayAmount(row.amount_minor)}
       {" · "}{row.status}{" · "}<time dateTime={row.occurred_at}>{lisbonTime(row.occurred_at)} Lisbon</time>
       <div className="break-all text-sm text-slate-600">{row.external_id}
         {row.row_type === "refund" && <> · payment {row.external_payment_id}</>}

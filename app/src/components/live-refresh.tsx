@@ -14,6 +14,7 @@ export function LiveRefresh({ workspaceId, realtime }: { workspaceId: string; re
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "payments", filter: `workspace_id=eq.${workspaceId}` }, refresh)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "payments", filter: `workspace_id=eq.${workspaceId}` }, refresh)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "refunds", filter: `workspace_id=eq.${workspaceId}` }, refresh)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "refunds", filter: `workspace_id=eq.${workspaceId}` }, refresh)
       .subscribe((status) => { setConnected(status === "SUBSCRIBED"); if (status === "SUBSCRIBED") refresh(); });
     const timer = window.setInterval(refresh, realtime ? 10000 : 3000);
     document.addEventListener("visibilitychange", refresh);

@@ -40,17 +40,19 @@ export async function POST(request: Request) {
   let refundId: string | undefined;
   let amount: number;
   let created: number;
-  let kind: "payment.succeeded" | "refund.succeeded";
+  let kind: "payment.succeeded" | "refund.succeeded" | "refund.canceled" | "refund.failed";
   if (event.type === "payment_intent.succeeded") {
     const payment = event.data.object;
     if (payment.currency !== "usd" || payment.status !== "succeeded") return NextResponse.json({ ignored: true });
     paymentId = payment.id; amount = payment.amount_received; created = payment.created; kind = "payment.succeeded";
-  } else if (event.type === "refund.created" || event.type === "refund.updated") {
+  } else if (event.type === "refund.created" || event.type === "refund.updated" || event.type === "refund.failed") {
     const refund = event.data.object;
-    if (refund.status !== "succeeded" || refund.currency !== "usd") return NextResponse.json({ ignored: true });
+    if (refund.currency !== "usd" || (refund.status !== "succeeded" && refund.status !== "canceled" && refund.status !== "failed")) {
+      return NextResponse.json({ ignored: true });
+    }
     paymentId = typeof refund.payment_intent === "string" ? refund.payment_intent : refund.payment_intent?.id ?? "";
     if (!paymentId) return NextResponse.json({ error: "missing_payment_intent" }, { status: 503 });
-    refundId = refund.id; amount = refund.amount; created = refund.created; kind = "refund.succeeded";
+    refundId = refund.id; amount = refund.amount; created = refund.created; kind = `refund.${refund.status}`;
   } else return NextResponse.json({ ignored: true });
 
   const normalized = {
