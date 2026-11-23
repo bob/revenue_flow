@@ -29,7 +29,8 @@ begin
   select event_id into strict queued from public.enqueue_stripe_event(refund) where disposition='queued';
   if exists (select 1 from public.claim_events(1)) then raise exception 'Claimed a refund before its payment'; end if;
   perform set_config('request.jwt.claim.role','service_role',true);
-  if not exists (select 1 from public.get_stripe_activity(w) where event_id=queued and status='pending' and attempt_count=0) then
+  if not exists (select 1 from public.get_stripe_activity(w) where event_id=queued and status='pending'
+                 and event_type='refund.succeeded' and attempt_count=0) then
     raise exception 'Missing pending refund in Activity';
   end if;
 
@@ -40,9 +41,13 @@ begin
   if claim.event_id <> queued then raise exception 'Expected deferred refund'; end if;
   perform public.apply_event(claim.event_id,claim.lease_token);
 
+  -- A signed redelivery can identify an older refund without creating another event.
+  refund := refund || jsonb_build_object('stripe_event_type','refund.created');
   if (select disposition from public.enqueue_stripe_event(refund)) <> 'duplicate' then raise exception 'Lost delivery deduplication'; end if;
+  if (select disposition from public.enqueue_stripe_event(refund || jsonb_build_object('stripe_event_type','refund.updated'))) <> 'conflict'
+    then raise exception 'One Stripe event ID cannot change type'; end if;
   -- Stripe can send refund.created and refund.updated for the same refund object.
-  perform public.enqueue_stripe_event(refund || jsonb_build_object('external_event_id','evt_U' || suffix));
+  perform public.enqueue_stripe_event(refund || jsonb_build_object('external_event_id','evt_U' || suffix,'stripe_event_type','refund.updated'));
   select * into strict claim from public.claim_events(1);
   perform public.apply_event(claim.event_id,claim.lease_token);
 
@@ -52,6 +57,9 @@ begin
     then raise exception 'Expected one payment and one refund in Transactions'; end if;
   if (select count(*) from public.get_stripe_activity(w) where external_payment_id=pi and status='processed') <> 3
     then raise exception 'Missing processed Stripe events in Activity'; end if;
+  if (select array_agg(event_type order by external_event_id) from public.get_stripe_activity(w) where external_payment_id=pi)
+     is distinct from array['payment_intent.succeeded','refund.created','refund.updated']
+    then raise exception 'Activity lost original Stripe event types'; end if;
   if (select count(*) from public.delivery_actions where event_id=queued and outcome='duplicate') <> 1
     then raise exception 'Missing duplicate delivery'; end if;
   if has_function_privilege('authenticated','public.provision_demo()','EXECUTE')

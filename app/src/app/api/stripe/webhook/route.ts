@@ -54,7 +54,7 @@ export async function POST(request: Request) {
   } else return NextResponse.json({ ignored: true });
 
   const normalized = {
-    source: "stripe_test", external_event_id: event.id, event_type: kind,
+    source: "stripe_test", external_event_id: event.id, event_type: kind, stripe_event_type: event.type,
     occurred_at: new Date(created * 1000).toISOString(),
     data: { external_payment_id: paymentId, ...(refundId ? { external_refund_id: refundId } : {}), amount_minor: amount, currency: "USD" },
   };
